@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>إضافة عميل جديد - برنامج الورشة</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* --- تعديل الـ Modal --- */
+        .modal {
+            display: none; /* مخفية افتراضيًا */
+            position: fixed;
+            bottom: 20px; /* أسفل الشاشة */
+            left: 0;
+            width: 100%;
+            justify-content: center;
+            align-items: flex-end;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            padding: 20px 30px;
+            border-radius: 10px;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+            max-width: 350px;
+            width: 90%;
+            text-align: center;
+            animation: fadeIn 0.4s;
+        }
+
+        .modal-success {
+            border-left: 5px solid #28a745;
+        }
+
+        .modal-error {
+            border-left: 5px solid #dc3545;
+        }
+
+        .modal-content h3 {
+            margin-top: 0;
+            font-size: 20px;
+        }
+
+        .modal-content button {
+            background-color: #007bff;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            padding: 8px 20px;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        @keyframes fadeIn {
+            from {opacity: 0; transform: translateY(20px);}
+            to {opacity: 1; transform: translateY(0);}
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-box">
+        <h2>إضافة عميل جديد</h2>
+    </div>
+
+    <div class="form-container">
+        <form method="POST" action="{{ url_for('new_client') }}" id="client-form">
+            {{ form.hidden_tag() }} 
+
+            <div class="input-group">
+                {{ form.client_name.label }} 
+                {{ form.client_name(class="medium-input") }}
+                {% for error in form.client_name.errors %}
+                    <span class="error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <div class="input-group">
+                {{ form.phone_number.label }} 
+                {{ form.phone_number(class="medium-input", id="phone_num_field") }}
+                {% for error in form.phone_number.errors %}
+                    <span class="error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <div class="input-group">
+                {{ form.phone_confirm.label }} 
+                {{ form.phone_confirm(class="medium-input", id="phone_confirm_field") }}
+                {% for error in form.phone_confirm.errors %}
+                    <span class="error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <div class="input-group">
+                {{ form.notes.label }} 
+                {{ form.notes(rows=4, class="medium-input") }}
+            </div>
+
+            <div class="input-group" style="align-items: center;">
+                <button type="submit" class="submit-btn">ترحيل البيانات</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Modal -->
+    <div id="statusModal" class="modal">
+        <div class="modal-content" id="modalContent">
+            <h3 id="modalHeader"></h3>
+            <p id="modalMessage"></p>
+            <button onclick="closeModal()">حسناً</button>
+        </div>
+    </div>
+
+    <script>
+        // منع النسخ/اللصق في حقل تأكيد الهاتف
+        const phoneConfirmField = document.getElementById('phone_confirm_field');
+        phoneConfirmField.oncopy = phoneConfirmField.onpaste = function(e) {
+            e.preventDefault();
+            alert("لا يُسمح بالنسخ/اللصق. الرجاء كتابة الرقم يدوياً.");
+            return false;
+        };
+
+        // جلب رسالة Flask
+        const messageFromFlask = "{{ message or '' }}".trim();
+
+        function openModal(headerText, messageText, isSuccess) {
+            const modal = document.getElementById('statusModal');
+            const modalHeader = document.getElementById('modalHeader');
+            const modalMessage = document.getElementById('modalMessage');
+            const modalContent = document.getElementById('modalContent');
+
+            modalHeader.textContent = headerText;
+            modalMessage.textContent = messageText;
+
+            modalContent.classList.remove('modal-success', 'modal-error');
+            modalContent.classList.add(isSuccess ? 'modal-success' : 'modal-error');
+
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('statusModal');
+            modal.style.display = 'none';
+            // إعادة تعيين الفورم إذا كانت العملية ناجحة
+            if (messageFromFlask.includes('تم ترحيل بيانات العميل بنجاح')) {
+                document.getElementById('client-form').reset();
+            }
+        }
+
+        // عرض الـ Modal تلقائيًا إذا هناك رسالة
+        window.onload = function() {
+            if (messageFromFlask.length > 0) {
+                const isSuccess = messageFromFlask.includes('تم ترحيل بيانات العميل بنجاح');
+                const header = isSuccess ? '✅ نجاح العملية' : '❌ فشل العملية';
+                openModal(header, messageFromFlask, isSuccess);
+            }
+        }
+    </script>
+
+</body>
+</html>
